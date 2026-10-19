@@ -18,7 +18,7 @@ source "$DIR_SCRIPTS/lib/mecanismos.sh"
 
 carregar_config "$@"
 exigir_root
-exigir_comandos stress-ng vmstat mpstat zramctl swapon python3 /usr/bin/time shuf
+exigir_comandos stress-ng vmstat mpstat zramctl swapon python3 /usr/bin/time
 
 DADOS=${DADOS:-$RAIZ/data/$(date +%Y%m%d_%H%M%S)}
 mkdir -p "$DADOS/config_usada"
@@ -81,8 +81,13 @@ INICIO=$(date +%s)
 log "início: ${#CENARIOS[@]} cenários × $RODADAS rodadas = $TOTAL execuções → $DADOS"
 
 for ((r = 1; r <= RODADAS; r++)); do
-    mapfile -t ORDEM < <(printf '%s\n' "${CENARIOS[@]}" \
-        | shuf --random-source=<(yes "$SEMENTE_ORDEM-$r"))
+    # Sorteio reprodutível por rodada. (No piloto, "shuf --random-source=<(yes ...)"
+    # gerou a mesma permutação em todas as rodadas, anulando a aleatorização.)
+    mapfile -t ORDEM < <(python3 -c '
+import random, sys
+cenarios = sys.argv[2:]
+random.Random(sys.argv[1]).shuffle(cenarios)
+print("\n".join(cenarios))' "$SEMENTE_ORDEM-$r" "${CENARIOS[@]}")
     echo "rodada $r: ${ORDEM[*]}" >>"$DADOS/ordem.txt"
     for c in "${ORDEM[@]}"; do
         N=$((N + 1))
