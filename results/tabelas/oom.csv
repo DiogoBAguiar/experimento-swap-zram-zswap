@@ -1,0 +1,9 @@
+workload,mecanismo,execucoes,oom,tempo_ate_fim_s
+python,disk,3,0,168.65666666666667
+python,none,3,3,10.9
+python,ref,3,0,19.363333333333333
+python,zram,3,0,69.70333333333333
+stress,disk,3,0,132.57666666666668
+stress,none,3,3,4.293333333333334
+stress,ref,3,0,11.42
+stress,zram,3,0,73.77666666666666

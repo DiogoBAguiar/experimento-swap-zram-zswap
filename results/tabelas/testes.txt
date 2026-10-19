@@ -1,0 +1,35 @@
+===== tempo_s =====
+Shapiro-Wilk  python disk   W=0.990  p=0.807
+Shapiro-Wilk  python zram   W=0.775  p=0.057
+Shapiro-Wilk  stress disk   W=0.869  p=0.292
+Shapiro-Wilk  stress zram   W=0.995  p=0.863
+Levene        python  W=0.694  p=0.452
+Kruskal-Wallis python H=3.857  p=0.050
+Tukey HSD     python disk × zram: dif=98.953  p=0.0010
+Levene        stress  W=1.290  p=0.320
+Kruskal-Wallis stress H=3.857  p=0.050
+Tukey HSD     stress disk × zram: dif=58.800  p=0.0001
+ANOVA de dois fatores (mecanismo × workload):
+    fonte  gl           SQ          F        p
+mecanismo   1 18664.585633 172.401154 0.000001
+ workload   1   768.320033   7.096823 0.028628
+interação   1  1209.217633  11.169308 0.010200
+  resíduo   8   866.100267        NaN      NaN
+
+===== cg_cpu_s =====
+Shapiro-Wilk  python disk   W=0.787  p=0.084
+Shapiro-Wilk  python zram   W=0.800  p=0.115
+Shapiro-Wilk  stress disk   W=0.760  p=0.022
+Shapiro-Wilk  stress zram   W=0.914  p=0.431
+Levene        python  W=0.858  p=0.407
+Kruskal-Wallis python H=3.857  p=0.050
+Tukey HSD     python disk × zram: dif=-15.370  p=0.2240
+Levene        stress  W=1.494  p=0.289
+Kruskal-Wallis stress H=3.857  p=0.050
+Tukey HSD     stress disk × zram: dif=-29.350  p=0.0007
+ANOVA de dois fatores (mecanismo × workload):
+    fonte  gl          SQ         F        p
+mecanismo   1 1499.908800 16.109792 0.003875
+ workload   1   40.406700  0.433989 0.528539
+interação   1  146.580300  1.574348 0.244991
+  resíduo   8  744.843267       NaN      NaN

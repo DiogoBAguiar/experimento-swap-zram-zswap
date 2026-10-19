@@ -1,0 +1,5 @@
+workload,mecanismo,R_pct,R_ic_inf,R_ic_sup,H1_confirmada,S,S_ic_inf,S_ic_sup,O_pct,O_ic_inf,O_ic_sup,H2_confirmada,O_sistema_pct,O_sistema_ic_inf,O_sistema_ic_sup,O_vs_disco_pct,O_vs_disco_ic_inf,O_vs_disco_ic_sup
+python,zram,58.671,45.718,65.886,False,3.600,2.646,4.902,246.462,157.145,363.987,False,297.335,202.189,457.297,28.292,4.939,66.863
+python,disk,,,,,8.710,7.547,11.765,,,,,,,,,,
+stress,zram,44.352,39.908,48.829,False,6.460,5.218,7.938,539.562,479.118,606.751,False,804.209,-18669.880,1768.242,67.214,53.459,77.083
+stress,disk,,,,,11.609,9.327,13.901,,,,,,,,,,
