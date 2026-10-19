@@ -1,0 +1,11 @@
+stress-ng: info:  [20013] setting to a 15 mins, 0 secs run per stressor
+stress-ng: info:  [20013] dispatching hogs: 1 vm
+stress-ng: warn:  [20014] vm: WARNING: finished prematurely after just 15.00 secs
+stress-ng: metrc: [20013] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [20013]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [20013] vm                    0     14.49      4.84      7.57         0.00           0.00
+stress-ng: info:  [20013] skipped: 0
+stress-ng: info:  [20013] passed: 1: vm (1)
+stress-ng: info:  [20013] failed: 0
+stress-ng: info:  [20013] metrics untrustworthy: 0
+stress-ng: info:  [20013] successful run completed in 14.50 secs

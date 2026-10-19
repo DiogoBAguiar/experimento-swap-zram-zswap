@@ -1,0 +1,10 @@
+stress-ng: info:  [20114] setting to a 15 mins, 0 secs run per stressor
+stress-ng: info:  [20114] dispatching hogs: 1 vm
+stress-ng: metrc: [20114] stressor       bogo ops real time  usr time  sys time   bogo ops/s     bogo ops/s
+stress-ng: metrc: [20114]                           (secs)    (secs)    (secs)   (real time) (usr+sys time)
+stress-ng: metrc: [20114] vm               160000    283.52     17.82    109.66       564.34        1255.10
+stress-ng: info:  [20114] skipped: 0
+stress-ng: info:  [20114] passed: 1: vm (1)
+stress-ng: info:  [20114] failed: 0
+stress-ng: info:  [20114] metrics untrustworthy: 0
+stress-ng: info:  [20114] successful run completed in 4 mins, 43.68 secs
