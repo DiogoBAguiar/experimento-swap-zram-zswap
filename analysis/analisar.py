@@ -213,8 +213,8 @@ def fig_tempo(df, res, destino):
         if "ref" in r.index:
             ref = r.loc["ref", "media"]
             ax.axhline(ref, color=COR_REF, lw=1.5, ls="--", zorder=1)
-            ax.annotate(f"referência sem restrição: {ref:.1f} s", (xs[-1] + 0.3, ref),
-                        xytext=(0, 4), textcoords="offset points", ha="right",
+            ax.annotate(f"referência sem restrição: {ref:.1f} s", (xs[0] - 0.3, ref),
+                        xytext=(0, 4), textcoords="offset points", ha="left",
                         fontsize=8.5, color=TINTA_2)
         ax.set_xticks(xs, [NOME_MEC[m] for m in mecs])
         ax.set_title(NOME_WL[wl], loc="left")
@@ -265,8 +265,8 @@ def fig_faltas_psi(df, destino):
     fig, axes = plt.subplots(1, 2, figsize=(10.4, 4.0))
     largura = 0.35
     for ax, (col, titulo, esc) in zip(axes, [
-            ("major_faults", "Faltas graves de página (processo)", 1),
-            ("cg_psi_full_us", "Paralisação total por memória — PSI full (s)", 1e-6)]):
+            ("pswpin", "Páginas trazidas do swap (pswpin, milhares)", 1e-3),
+            ("cg_psi_full_us", "Paralisação por memória — PSI full do cgroup (s)", 1e-6)]):
         mecs = [m for m in COM_SWAP if m in g.mecanismo.unique()]
         xs = np.arange(len(wls))
         for i, m in enumerate(mecs):
@@ -274,14 +274,13 @@ def fig_faltas_psi(df, destino):
             pos = xs + (i - (len(mecs) - 1) / 2) * largura
             ax.bar(pos, v, width=largura - 0.03, color=COR_MEC[m], label=NOME_MEC[m], zorder=2)
             for p_, val in zip(pos, v):
-                rotulo_barra(ax, p_, val, f"{val:,.0f}".replace(",", ".") if esc == 1
-                             else f"{val:.1f}")
+                rotulo_barra(ax, p_, val, f"{val:.0f}" if col == "pswpin" else f"{val:.1f}")
         ax.set_xticks(xs, [NOME_WL[w].split(" (")[0] for w in wls])
         ax.set_title(titulo, loc="left")
-        ax.set_ylim(0, ax.get_ylim()[1] * 1.15)
-    axes[0].legend(loc="upper left")
+        ax.set_ylim(0, ax.get_ylim()[1] * 1.3)
+    axes[0].legend(loc="upper right", ncol=len(COM_SWAP))
     fig.tight_layout()
-    fig.savefig(destino / "fig3_faltas_psi.png")
+    fig.savefig(destino / "fig3_swapin_psi.png")
     plt.close(fig)
 
 
@@ -302,15 +301,12 @@ def fig_serie_temporal(dir_dados, df, destino):
             a = pd.read_csv(arq, sep=" ", na_values="-")
             t = a.epoch - a.epoch.iloc[0]
             ax.plot(t, a.swap_current / 2**20, color=COR_MEC[m], lw=2, label=NOME_MEC[m])
-            ax.annotate(NOME_MEC[m], (t.iloc[-1], a.swap_current.iloc[-1] / 2**20),
-                        xytext=(4, 0), textcoords="offset points", fontsize=8.5,
-                        color=TINTA_2, va="center")
-        ax.set_xscale("log")
         ax.set_title(NOME_WL[wl], loc="left")
-        ax.set_xlabel("Tempo desde o início da execução (s, escala log)")
+        ax.set_xlabel("Tempo desde o início da execução (s)")
         ax.set_ylabel("Swap em uso pelo cgroup (MB)")
         ax.grid(axis="x", color=GRADE, lw=0.6)
-    axes[0][0].legend(loc="upper left")
+    h, l = axes[0][0].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper right", ncol=len(l))
     fig.suptitle("Ocupação do swap durante uma execução típica de cada mecanismo",
                  x=0.01, ha="left", fontsize=12, fontweight="bold")
     fig.tight_layout()
