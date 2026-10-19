@@ -144,6 +144,8 @@ def hipoteses(df):
             S = bootstrap_razao(t[mec], t["ref"], lambda x, r: x / r)
             O = bootstrap_razao(c[mec], c["ref"], lambda x, r: 100 * (x - r) / r)
             Ob = bootstrap_razao(cb[mec], cb["ref"], lambda x, r: 100 * (x - r) / r)
+            # Proposta de reformulação de H2: sobrecarga em relação ao swap em disco.
+            Od = bootstrap_razao(c[mec], c["disk"], lambda x, d: 100 * (x - d) / d)
             linhas.append({
                 "workload": wl, "mecanismo": mec,
                 "R_pct": R[0], "R_ic_inf": R[1], "R_ic_sup": R[2],
@@ -152,6 +154,7 @@ def hipoteses(df):
                 "O_pct": O[0], "O_ic_inf": O[1], "O_ic_sup": O[2],
                 "H2_confirmada": bool(O[2] < 25) if not np.isnan(O[2]) else None,
                 "O_sistema_pct": Ob[0], "O_sistema_ic_inf": Ob[1], "O_sistema_ic_sup": Ob[2],
+                "O_vs_disco_pct": Od[0], "O_vs_disco_ic_inf": Od[1], "O_vs_disco_ic_sup": Od[2],
             })
         if len(t["disk"]):
             S = bootstrap_razao(t["disk"], t["ref"], lambda x, r: x / r)
