@@ -1,0 +1,4 @@
+rodada 1: none:stress zram:python ref:stress zram:stress disk:python disk:stress none:python ref:python
+rodada 2: none:stress zram:python ref:stress zram:stress disk:python disk:stress none:python ref:python
+rodada 3: none:stress zram:python ref:stress zram:stress disk:python disk:stress none:python ref:python
+rodada 4: none:stress zram:python ref:stress zram:stress disk:python disk:stress none:python ref:python

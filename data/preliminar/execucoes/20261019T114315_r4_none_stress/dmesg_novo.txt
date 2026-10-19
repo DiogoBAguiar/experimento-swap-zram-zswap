@@ -1,0 +1,23 @@
+[252614.910847] pgscan_direct 3734
+[252614.910848] pgscan_khugepaged 0
+[252614.910848] pgsteal_kswapd 0
+[252614.910849] pgsteal_direct 2310
+[252614.910873] pgsteal_khugepaged 0
+[252614.910873] pgfault 523428
+[252614.910874] pgmajfault 64
+[252614.910875] pgrefill 1024
+[252614.910875] pgactivate 772
+[252614.910876] pgdeactivate 1019
+[252614.910876] pglazyfree 0
+[252614.910877] pglazyfreed 0
+[252614.910878] thp_fault_alloc 0
+[252614.910878] thp_collapse_alloc 0
+[252614.910879] Tasks state (memory values in pages):
+[252614.910880] [  pid  ]   uid  tgid total_vm      rss pgtables_bytes swapents oom_score_adj name
+[252614.910882] [  30046]     0 30046      674      352    45056        0             0 time
+[252614.910886] [  30049]     0 30049      784      448    49152        0             0 timeout
+[252614.910888] [  30050]     0 30050    13146     3680   126976        0         -1000 stress-ng
+[252614.910891] [  30051]     0 30051    13147      621    90112        0          1000 stress-ng-vm
+[252614.910893] [  30052]     0 30052   653147   520942  4263936        0          1000 stress-ng-vm
+[252614.910895] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=swapexp_20261019T114315_r4_none_stress,mems_allowed=0,oom_memcg=/swapexp_20261019T114315_r4_none_stress,task_memcg=/swapexp_20261019T114315_r4_none_stress,task=stress-ng-vm,pid=30052,uid=0
+[252614.911042] Memory cgroup out of memory: Killed process 30052 (stress-ng-vm) total-vm:2612588kB, anon-rss:2083128kB, file-rss:640kB, shmem-rss:0kB, UID:0 pgtables:4164kB oom_score_adj:1000

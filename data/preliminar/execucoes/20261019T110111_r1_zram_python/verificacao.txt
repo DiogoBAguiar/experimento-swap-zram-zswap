@@ -1,0 +1,4 @@
+== swapon --show
+NAME       TYPE      SIZE USED PRIO
+/dev/zram0 partition   4G   0B  100
+== zswap enabled: N

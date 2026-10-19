@@ -1,0 +1,6 @@
+stress-ng: stress-ng, version 0.17.06 (gcc 13.2.0, x86_64 Linux 6.6.87.2-microsoft-standard-WSL2)
+python3:   Python 3.12.3
+mpstat:    sysstat version 12.6.1
+vmstat:    vmstat from procps-ng 4.0.4
+zramctl:   zramctl from util-linux 2.39.3
+time:      time (GNU Time) UNKNOWN

@@ -1,0 +1,19 @@
+[250791.819819] pgsteal_kswapd 0
+[250791.819820] pgsteal_direct 1437
+[250791.819820] pgsteal_khugepaged 0
+[250791.819821] pgfault 567108
+[250791.819822] pgmajfault 43
+[250791.819823] pgrefill 1318
+[250791.819823] pgactivate 1043
+[250791.819824] pgdeactivate 1318
+[250791.819825] pglazyfree 0
+[250791.819826] pglazyfreed 0
+[250791.819827] thp_fault_alloc 0
+[250791.819827] thp_collapse_alloc 0
+[250791.819828] Tasks state (memory values in pages):
+[250791.819829] [  pid  ]   uid  tgid total_vm      rss pgtables_bytes swapents oom_score_adj name
+[250791.819831] [   9092]     0  9092      674      352    49152        0             0 time
+[250791.819836] [   9095]     0  9095      784      448    53248        0             0 timeout
+[250791.819839] [   9096]     0  9096   527336   524364  4268032        0             0 python3
+[250791.819842] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=swapexp_20261019T111250_r1_none_python,mems_allowed=0,oom_memcg=/swapexp_20261019T111250_r1_none_python,task_memcg=/swapexp_20261019T111250_r1_none_python,task=python3,pid=9096,uid=0
+[250791.819986] Memory cgroup out of memory: Killed process 9096 (python3) total-vm:2109344kB, anon-rss:2092208kB, file-rss:5248kB, shmem-rss:0kB, UID:0 pgtables:4168kB oom_score_adj:0

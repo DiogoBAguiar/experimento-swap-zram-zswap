@@ -1,0 +1,4 @@
+fase=geracao t=11.326s
+fase=ordenacao t=64.221s
+fase=buscas t=127.037s
+acertos=299823 checksum=100061811191

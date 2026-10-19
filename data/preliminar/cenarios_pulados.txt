@@ -1,0 +1,1 @@
+zswap: kernel sem CONFIG_ZSWAP

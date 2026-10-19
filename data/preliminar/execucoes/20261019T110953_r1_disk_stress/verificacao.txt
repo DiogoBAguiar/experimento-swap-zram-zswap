@@ -1,0 +1,4 @@
+== swapon --show
+NAME      TYPE SIZE USED PRIO
+/swapfile file   4G   0B   -2
+== zswap enabled: N

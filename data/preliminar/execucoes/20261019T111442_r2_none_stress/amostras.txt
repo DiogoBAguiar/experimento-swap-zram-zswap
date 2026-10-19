@@ -1,0 +1,5 @@
+epoch mem_current swap_current zram_orig zram_compr zram_mem_used zswap_pool zswap_stored
+1792419295.395751034 0 0 - - - - -
+1792419296.401762793 623898624 0 - - - - -
+1792419297.407348813 1424224256 0 - - - - -
+1792419298.412588879 1551728640 0 - - - - -

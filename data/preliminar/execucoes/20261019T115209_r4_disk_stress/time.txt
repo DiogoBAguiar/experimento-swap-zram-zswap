@@ -1,0 +1,23 @@
+	Command being timed: "timeout -s KILL 1860 stress-ng --vm 1 --vm-bytes 2500M --vm-keep --vm-method rand-set --vm-ops 160000 --oomable --metrics-brief -t 1800s"
+	User time (seconds): 9.04
+	System time (seconds): 34.12
+	Percent of CPU this job got: 32%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:11.60
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2080448
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1764
+	Minor (reclaiming a frame) page faults: 1921377
+	Voluntary context switches: 320563
+	Involuntary context switches: 1219
+	Swaps: 0
+	File system inputs: 10258744
+	File system outputs: 16
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

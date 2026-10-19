@@ -1,0 +1,28 @@
+== zram
+algoritmos: lzo lzo-rle 
+== zswap
+indisponível (kernel sem CONFIG_ZSWAP)
+== PSI
+some avg10=0.17 avg60=1.47 avg300=2.38 total=107839629
+full avg10=0.17 avg60=1.45 avg300=2.36 total=107130338
+== governador / turbo
+cat: /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor: No such file or directory
+cat: /sys/devices/system/cpu/intel_pstate/no_turbo: No such file or directory
+== temperatura (°C): 
+== configuração do kernel
+CONFIG_PSI=y
+# CONFIG_PSI_DEFAULT_DISABLED is not set
+# CONFIG_ZSWAP is not set
+CONFIG_ZSMALLOC=m
+# CONFIG_ZSMALLOC_STAT is not set
+CONFIG_ZSMALLOC_CHAIN_SIZE=8
+CONFIG_ZRAM=m
+CONFIG_ZRAM_DEF_COMP_LZORLE=y
+# CONFIG_ZRAM_DEF_COMP_LZO is not set
+CONFIG_ZRAM_DEF_COMP="lzo-rle"
+# CONFIG_ZRAM_WRITEBACK is not set
+# CONFIG_ZRAM_TRACK_ENTRY_ACTIME is not set
+# CONFIG_ZRAM_MEMORY_TRACKING is not set
+# CONFIG_ZRAM_MULTI_COMP is not set
+# CONFIG_CRYPTO_LZ4 is not set
+# CONFIG_CRYPTO_LZ4HC is not set

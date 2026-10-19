@@ -1,0 +1,23 @@
+[251658.841877] pgsteal 1518
+[251658.841878] pgscan_kswapd 0
+[251658.841879] pgscan_direct 1969
+[251658.841880] pgscan_khugepaged 0
+[251658.841881] pgsteal_kswapd 0
+[251658.841882] pgsteal_direct 1518
+[251658.841883] pgsteal_khugepaged 0
+[251658.841884] pgfault 566396
+[251658.841885] pgmajfault 42
+[251658.841886] pgrefill 436
+[251658.841887] pgactivate 67
+[251658.841888] pgdeactivate 436
+[251658.841889] pglazyfree 0
+[251658.841889] pglazyfreed 0
+[251658.841920] thp_fault_alloc 0
+[251658.841922] thp_collapse_alloc 0
+[251658.841923] Tasks state (memory values in pages):
+[251658.841925] [  pid  ]   uid  tgid total_vm      rss pgtables_bytes swapents oom_score_adj name
+[251658.841928] [  21938]     0 21938      674      352    49152        0             0 time
+[251658.841933] [  21941]     0 21941      784      448    49152        0             0 timeout
+[251658.841937] [  21942]     0 21942   527303   524372  4259840        0             0 python3
+[251658.841940] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=swapexp_20261019T112715_r2_none_python,mems_allowed=0,oom_memcg=/swapexp_20261019T112715_r2_none_python,task_memcg=/swapexp_20261019T112715_r2_none_python,task=python3,pid=21942,uid=0
+[251658.842002] Memory cgroup out of memory: Killed process 21942 (python3) total-vm:2109212kB, anon-rss:2092240kB, file-rss:5248kB, shmem-rss:0kB, UID:0 pgtables:4160kB oom_score_adj:0

@@ -1,0 +1,142 @@
+[2026-10-19 11:00:19] ambiente registrado em /opt/swapexp/data/preliminar/ambiente
+[2026-10-19 11:00:19] AVISO: cenário 'zswap' pulado: kernel sem CONFIG_ZSWAP
+[2026-10-19 11:00:19] início: 8 cenários × 4 rodadas = 32 execuções → /opt/swapexp/data/preliminar
+[2026-10-19 11:00:19] [1/32] rodada 1 — none × stress
+[2026-10-19 11:00:19] execução 20261019T110019_r1_none_stress
+[2026-10-19 11:00:38] concluída 20261019T110019_r1_none_stress (status=0)
+[2026-10-19 11:00:38] decorrido 19s; estimativa restante 589s
+[2026-10-19 11:01:11] [2/32] rodada 1 — zram × python
+[2026-10-19 11:01:11] execução 20261019T110111_r1_zram_python
+[2026-10-19 11:01:11] AVISO: zram sem 'lz4'; usando 'lzo-rle'
+[2026-10-19 11:02:40] concluída 20261019T110111_r1_zram_python (status=0)
+[2026-10-19 11:02:40] decorrido 141s; estimativa restante 2115s
+[2026-10-19 11:03:13] [3/32] rodada 1 — ref × stress
+[2026-10-19 11:03:13] execução 20261019T110313_r1_ref_stress
+[2026-10-19 11:03:35] concluída 20261019T110313_r1_ref_stress (status=0)
+[2026-10-19 11:03:35] decorrido 196s; estimativa restante 1894s
+[2026-10-19 11:04:08] [4/32] rodada 1 — zram × stress
+[2026-10-19 11:04:08] execução 20261019T110408_r1_zram_stress
+[2026-10-19 11:04:08] AVISO: zram sem 'lz4'; usando 'lzo-rle'
+[2026-10-19 11:05:37] concluída 20261019T110408_r1_zram_stress (status=0)
+[2026-10-19 11:05:37] decorrido 318s; estimativa restante 2226s
+[2026-10-19 11:06:10] [5/32] rodada 1 — disk × python
+[2026-10-19 11:06:10] execução 20261019T110610_r1_disk_python
+[2026-10-19 11:09:20] concluída 20261019T110610_r1_disk_python (status=0)
+[2026-10-19 11:09:20] decorrido 541s; estimativa restante 2921s
+[2026-10-19 11:09:53] [6/32] rodada 1 — disk × stress
+[2026-10-19 11:09:53] execução 20261019T110953_r1_disk_stress
+[2026-10-19 11:12:17] concluída 20261019T110953_r1_disk_stress (status=0)
+[2026-10-19 11:12:17] decorrido 718s; estimativa restante 3111s
+[2026-10-19 11:12:50] [7/32] rodada 1 — none × python
+[2026-10-19 11:12:50] execução 20261019T111250_r1_none_python
+[2026-10-19 11:13:09] concluída 20261019T111250_r1_none_python (status=137)
+[2026-10-19 11:13:09] decorrido 770s; estimativa restante 2750s
+[2026-10-19 11:13:42] [8/32] rodada 1 — ref × python
+[2026-10-19 11:13:42] execução 20261019T111342_r1_ref_python
+[2026-10-19 11:14:08] concluída 20261019T111342_r1_ref_python (status=0)
+[2026-10-19 11:14:08] decorrido 829s; estimativa restante 2487s
+[2026-10-19 11:14:41] [9/32] rodada 2 — none × stress
+[2026-10-19 11:14:42] execução 20261019T111442_r2_none_stress
+[2026-10-19 11:14:58] concluída 20261019T111442_r2_none_stress (status=0)
+[2026-10-19 11:14:58] decorrido 879s; estimativa restante 2246s
+[2026-10-19 11:15:32] [10/32] rodada 2 — zram × python
+[2026-10-19 11:15:32] execução 20261019T111532_r2_zram_python
+[2026-10-19 11:15:32] AVISO: zram sem 'lz4'; usando 'lzo-rle'
+[2026-10-19 11:17:14] concluída 20261019T111532_r2_zram_python (status=0)
+[2026-10-19 11:17:14] decorrido 1015s; estimativa restante 2233s
+[2026-10-19 11:17:48] [11/32] rodada 2 — ref × stress
+[2026-10-19 11:17:48] execução 20261019T111748_r2_ref_stress
+[2026-10-19 11:18:13] concluída 20261019T111748_r2_ref_stress (status=0)
+[2026-10-19 11:18:13] decorrido 1074s; estimativa restante 2050s
+[2026-10-19 11:18:46] [12/32] rodada 2 — zram × stress
+[2026-10-19 11:18:46] execução 20261019T111846_r2_zram_stress
+[2026-10-19 11:18:46] AVISO: zram sem 'lz4'; usando 'lzo-rle'
+[2026-10-19 11:20:11] concluída 20261019T111846_r2_zram_stress (status=0)
+[2026-10-19 11:20:11] decorrido 1192s; estimativa restante 1986s
+[2026-10-19 11:20:44] [13/32] rodada 2 — disk × python
+[2026-10-19 11:20:44] execução 20261019T112044_r2_disk_python
+[2026-10-19 11:23:43] concluída 20261019T112044_r2_disk_python (status=0)
+[2026-10-19 11:23:43] decorrido 1404s; estimativa restante 2052s
+[2026-10-19 11:24:16] [14/32] rodada 2 — disk × stress
+[2026-10-19 11:24:16] execução 20261019T112416_r2_disk_stress
+[2026-10-19 11:26:42] concluída 20261019T112416_r2_disk_stress (status=0)
+[2026-10-19 11:26:42] decorrido 1583s; estimativa restante 2035s
+[2026-10-19 11:27:15] [15/32] rodada 2 — none × python
+[2026-10-19 11:27:15] execução 20261019T112715_r2_none_python
+[2026-10-19 11:27:36] concluída 20261019T112715_r2_none_python (status=137)
+[2026-10-19 11:27:36] decorrido 1637s; estimativa restante 1855s
+[2026-10-19 11:28:09] [16/32] rodada 2 — ref × python
+[2026-10-19 11:28:09] execução 20261019T112809_r2_ref_python
+[2026-10-19 11:28:42] concluída 20261019T112809_r2_ref_python (status=0)
+[2026-10-19 11:28:42] decorrido 1703s; estimativa restante 1703s
+[2026-10-19 11:29:15] [17/32] rodada 3 — none × stress
+[2026-10-19 11:29:15] execução 20261019T112915_r3_none_stress
+[2026-10-19 11:29:29] concluída 20261019T112915_r3_none_stress (status=0)
+[2026-10-19 11:29:29] decorrido 1750s; estimativa restante 1544s
+[2026-10-19 11:30:02] [18/32] rodada 3 — zram × python
+[2026-10-19 11:30:02] execução 20261019T113002_r3_zram_python
+[2026-10-19 11:30:02] AVISO: zram sem 'lz4'; usando 'lzo-rle'
+[2026-10-19 11:31:14] concluída 20261019T113002_r3_zram_python (status=0)
+[2026-10-19 11:31:14] decorrido 1855s; estimativa restante 1442s
+[2026-10-19 11:31:47] [19/32] rodada 3 — ref × stress
+[2026-10-19 11:31:47] execução 20261019T113147_r3_ref_stress
+[2026-10-19 11:32:11] concluída 20261019T113147_r3_ref_stress (status=0)
+[2026-10-19 11:32:11] decorrido 1912s; estimativa restante 1308s
+[2026-10-19 11:32:44] [20/32] rodada 3 — zram × stress
+[2026-10-19 11:32:44] execução 20261019T113244_r3_zram_stress
+[2026-10-19 11:32:44] AVISO: zram sem 'lz4'; usando 'lzo-rle'
+[2026-10-19 11:34:14] concluída 20261019T113244_r3_zram_stress (status=0)
+[2026-10-19 11:34:14] decorrido 2035s; estimativa restante 1221s
+[2026-10-19 11:34:47] [21/32] rodada 3 — disk × python
+[2026-10-19 11:34:47] execução 20261019T113447_r3_disk_python
+[2026-10-19 11:37:50] concluída 20261019T113447_r3_disk_python (status=0)
+[2026-10-19 11:37:50] decorrido 2251s; estimativa restante 1179s
+[2026-10-19 11:38:24] [22/32] rodada 3 — disk × stress
+[2026-10-19 11:38:24] execução 20261019T113824_r3_disk_stress
+[2026-10-19 11:40:49] concluída 20261019T113824_r3_disk_stress (status=0)
+[2026-10-19 11:40:49] decorrido 2430s; estimativa restante 1104s
+[2026-10-19 11:41:22] [23/32] rodada 3 — none × python
+[2026-10-19 11:41:22] execução 20261019T114122_r3_none_python
+[2026-10-19 11:41:41] concluída 20261019T114122_r3_none_python (status=137)
+[2026-10-19 11:41:41] decorrido 2482s; estimativa restante 971s
+[2026-10-19 11:42:14] [24/32] rodada 3 — ref × python
+[2026-10-19 11:42:14] execução 20261019T114214_r3_ref_python
+[2026-10-19 11:42:42] concluída 20261019T114214_r3_ref_python (status=0)
+[2026-10-19 11:42:42] decorrido 2543s; estimativa restante 847s
+[2026-10-19 11:43:15] [25/32] rodada 4 — none × stress
+[2026-10-19 11:43:15] execução 20261019T114315_r4_none_stress
+[2026-10-19 11:43:32] concluída 20261019T114315_r4_none_stress (status=0)
+[2026-10-19 11:43:32] decorrido 2593s; estimativa restante 726s
+[2026-10-19 11:44:05] [26/32] rodada 4 — zram × python
+[2026-10-19 11:44:05] execução 20261019T114405_r4_zram_python
+[2026-10-19 11:44:05] AVISO: zram sem 'lz4'; usando 'lzo-rle'
+[2026-10-19 11:45:15] concluída 20261019T114405_r4_zram_python (status=0)
+[2026-10-19 11:45:15] decorrido 2696s; estimativa restante 622s
+[2026-10-19 11:45:48] [27/32] rodada 4 — ref × stress
+[2026-10-19 11:45:48] execução 20261019T114548_r4_ref_stress
+[2026-10-19 11:46:09] concluída 20261019T114548_r4_ref_stress (status=0)
+[2026-10-19 11:46:09] decorrido 2750s; estimativa restante 509s
+[2026-10-19 11:46:42] [28/32] rodada 4 — zram × stress
+[2026-10-19 11:46:42] execução 20261019T114642_r4_zram_stress
+[2026-10-19 11:46:42] AVISO: zram sem 'lz4'; usando 'lzo-rle'
+[2026-10-19 11:48:03] concluída 20261019T114642_r4_zram_stress (status=0)
+[2026-10-19 11:48:03] decorrido 2864s; estimativa restante 409s
+[2026-10-19 11:48:36] [29/32] rodada 4 — disk × python
+[2026-10-19 11:48:37] execução 20261019T114837_r4_disk_python
+[2026-10-19 11:51:36] concluída 20261019T114837_r4_disk_python (status=0)
+[2026-10-19 11:51:36] decorrido 3077s; estimativa restante 318s
+[2026-10-19 11:52:09] [30/32] rodada 4 — disk × stress
+[2026-10-19 11:52:09] execução 20261019T115209_r4_disk_stress
+[2026-10-19 11:54:34] concluída 20261019T115209_r4_disk_stress (status=0)
+[2026-10-19 11:54:34] decorrido 3255s; estimativa restante 217s
+[2026-10-19 11:55:07] [31/32] rodada 4 — none × python
+[2026-10-19 11:55:07] execução 20261019T115507_r4_none_python
+[2026-10-19 11:55:33] concluída 20261019T115507_r4_none_python (status=137)
+[2026-10-19 11:55:33] decorrido 3314s; estimativa restante 106s
+[2026-10-19 11:56:06] [32/32] rodada 4 — ref × python
+[2026-10-19 11:56:07] execução 20261019T115606_r4_ref_python
+[2026-10-19 11:56:42] concluída 20261019T115606_r4_ref_python (status=0)
+[2026-10-19 11:56:42] decorrido 3383s; estimativa restante 0s
+[2026-10-19 11:56:42] experimento concluído: /opt/swapexp/data/preliminar/resultados.csv
+[2026-10-19 11:56:42] swap original restaurado: /dev/sdc 
+EXIT=0
