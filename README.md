@@ -33,9 +33,14 @@ por cenário.
 | Python | 168,7 s | 69,7 s | 58,7 % | +28,3 % |
 
 - **Sem swap**, todas as execuções foram encerradas pelo OOM Killer.
-- **Os dois mecanismos trocaram o mesmo número de páginas** (`pswpin`). O ganho do zram vem da
-  latência por página: a espera de E/S (74–94 s de `iowait` no disco) é substituída por tempo de
-  CPU em modo sistema gasto na compressão.
+- **O volume de swap-ins (`pswpin`) foi semelhante nos dois mecanismos**, exceto em uma rodada do
+  zram com stress-ng, que fez cerca de 50 % mais swap-ins sem causa identificada (e ainda assim
+  terminou em 79,8 s, contra ~132 s do disco). O ganho do zram é compatível com a menor latência
+  por página: a espera de E/S (74–94 s de `iowait` no disco) é substituída por tempo de CPU em
+  modo sistema. O aumento de CPU em relação ao disco (O′) estima o custo adicional do zram neste
+  experimento, mas não isola apenas a compressão.
+- **Teste não paramétrico limítrofe:** o Kruskal-Wallis dá p ≈ 0,0495 pela aproximação
+  qui-quadrado, e o teste exato equivalente dá p = 0,10 (n = 3 por grupo).
 - **Faltas graves e PSI não são comparáveis entre os mecanismos:** o zram infla as duas métricas
   sem ser mais lento (Seção 5.4 do artigo).
 - **Hipóteses:** H1 (redução > 50 %) não confirmada no stress-ng e inconclusiva no Python;
