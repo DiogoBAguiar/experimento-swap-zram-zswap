@@ -12,7 +12,7 @@ estatística, os gráficos e as instruções para reproduzir os experimentos.
 
 | Item da entrega final | Onde está |
 |---|---|
-| Artigo científico | [`artigo/`](artigo/) (fonte LaTeX, mesmo conteúdo do projeto no Overleaf) |
+| Artigo científico | [PDF](artigo/Artigo_Swap_zram_WSL2_Grupo5.pdf) e fonte LaTeX em [`artigo/`](artigo/) (mesmo conteúdo do projeto no Overleaf) |
 | Scripts e dados | [`scripts/`](scripts/), [`workloads/`](workloads/), [`analysis/`](analysis/), [`data/`](data/) |
 | Gráficos utilizados | [`results/figuras/`](results/figuras/) |
 | Tabelas e testes estatísticos | [`results/tabelas/`](results/tabelas/) |
@@ -55,6 +55,7 @@ do artigo.
 
 ```
 artigo/
+  Artigo_Swap_zram_WSL2_Grupo5.pdf  artigo compilado (PDF, 15 páginas)
   main.tex                artigo completo (modelo SBC)
   sbc-template.bib        referências
   sbc-template.sty, sbc.bst  modelo da SBC
