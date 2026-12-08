@@ -1,0 +1,440 @@
+\documentclass[12pt]{article}
+\usepackage{sbc-template}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx,url,booktabs,longtable,array,textcomp,placeins,needspace,tabularx,float,amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+
+% Idioma e legendas do relatório/artigo no padrão SBC
+\makeatletter
+\AtBeginDocument{\@ifundefined{l@portuguese}{}{\language=\l@portuguese}}
+\makeatother
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabela}
+\raggedbottom
+\sloppy
+\setlength{\emergencystretch}{3em}
+
+\newcommand{\repo}{\url{https://github.com/DiogoBAguiar/experimento-swap-zram-zswap}}
+
+\title{Avaliação de Desempenho e Consumo de CPU de Mecanismos de Swap em Ambientes com Restrição de Memória: Swap em Disco e zram em Ambiente Virtualizado (WSL2)}
+
+\author{Ícaro Henrique Pontes Costa\inst{1}, Diogo Bruno Ferreira Martins de Aguiar\inst{1},\\ Artur da Silva Souza\inst{1}}
+
+\address{Instituto Federal de Educação, Ciência e Tecnologia da Paraíba (IFPB)\\
+Campus João Pessoa -- Bacharelado em Engenharia de Software\\
+Sistemas Operacionais (2026.2) -- Prof. Me. Paulo Ditarso Maciel Júnior\\
+\email{\{icaro.costa, diogo.aguiar, artur.souza\}@academico.ifpb.edu.br}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Disk swap pays for each evicted page with I/O latency; zram keeps compressed pages in RAM and pays with CPU time. We compare both under a 2\,GB memory limit, with a synthetic (stress-ng) and a realistic (Python) workload, in an automated pipeline of 32 runs on Ubuntu 24.04 under WSL2. zram reduced runtime by 44.4\% and 58.7\% relative to disk swap, while the workload's CPU time grew by 67.2\% and 28.3\%. Without swap, every run was killed by the OOM killer. Both mechanisms swapped the same number of pages: the gain comes from lower per-page latency, paid for with compression work in the kernel.
+\end{abstract}
+
+\begin{resumo}
+O swap em disco paga cada página expulsa com latência de E/S; o zram mantém as páginas comprimidas na RAM e paga com tempo de CPU. Este trabalho compara os dois sob limite de 2\,GB de memória, com uma carga sintética (stress-ng) e uma realista (Python), em 32 execuções automatizadas em Ubuntu 24.04 sobre WSL2. O zram reduziu o tempo de execução em 44,4\% e 58,7\% em relação ao disco, e o tempo de CPU da carga cresceu 67,2\% e 28,3\%. Sem swap, todas as execuções foram encerradas pelo OOM Killer. Os dois mecanismos trocaram o mesmo número de páginas: o ganho vem da menor latência por página, paga com trabalho de compressão no kernel.
+\end{resumo}
+
+\section{Introdução}
+
+A memória principal (RAM) é um dos recursos mais críticos para a responsividade e a estabilidade de sistemas computacionais. Em nós de computação de borda, sistemas embarcados, contêineres de alta densidade e instâncias básicas de nuvem, a demanda das aplicações frequentemente supera a memória física disponível.
+
+Quando a memória física se esgota, o subsistema de memória virtual do Linux aciona a recuperação de páginas e a paginação secundária (\emph{swap}), transferindo páginas pouco referenciadas para o armazenamento secundário. O mecanismo convencional usa arquivos ou partições em HDDs ou SSDs. Ele evita que processos sejam encerrados pelo \emph{Out-Of-Memory Killer} (OOM Killer), mas o acesso ao armazenamento tem latência ordens de grandeza maior que a da RAM. Sob forte contenção, o sistema entra em \emph{thrashing}: a CPU passa a maior parte do tempo esperando E/S em vez de executar código útil \cite{denning:1968,silberschatz:2018}.
+
+Para reduzir esse custo, o Linux incorporou mecanismos de compressão transparente em memória \cite{magenheimer:2013}:
+\begin{itemize}
+\item \textbf{zram:} cria um dispositivo de bloco virtual na RAM que comprime as páginas enviadas ao swap, sem nenhum acesso ao armazenamento persistente \cite{kernel:zram};
+\item \textbf{zswap:} funciona como cache comprimido na frente de um swap em disco; as páginas ficam em um reservatório (\emph{pool}) na RAM e só são gravadas no disco quando o pool atinge seu limite \cite{jennings:2013,kernel:zswap}.
+\end{itemize}
+
+Esses mecanismos trocam latência de disco por ciclos de CPU. A motivação deste trabalho é medir esse equilíbrio (\emph{trade-off}) de forma controlada: quanto tempo se ganha e quanto processador se paga por isso.
+
+\textbf{Contribuições.} (i) Um ambiente experimental automatizado e reproduzível, com verificação do mecanismo ativo antes de cada execução e restauração do estado do sistema ao final; (ii) a quantificação do ganho de tempo e do custo de CPU do zram em relação ao swap em disco para duas cargas com compressibilidade distinta; (iii) a identificação de duas métricas usuais --- faltas graves de página e PSI --- que \emph{não} são comparáveis entre os mecanismos, com a explicação do porquê. Scripts, dados brutos e análise estão disponíveis publicamente (Seção~\ref{sec:artefatos}).
+
+O restante do artigo está organizado assim: a Seção~\ref{sec:fundamentacao} apresenta a fundamentação teórica; a Seção~\ref{sec:relacionados}, os trabalhos relacionados; a Seção~\ref{sec:metodologia}, a metodologia; a Seção~\ref{sec:resultados}, os resultados; a Seção~\ref{sec:discussao}, a discussão; a Seção~\ref{sec:ameacas}, as ameaças à validade; e a Seção~\ref{sec:conclusoes}, as conclusões.
+
+\subsection{Questões de Pesquisa}
+
+\begin{itemize}
+\item \textbf{QP1:} \emph{Qual é a redução no tempo total de execução proporcionada pelo swap comprimido em RAM (zram) em comparação ao swap em disco e à ausência de swap, sob saturação controlada de memória?}
+\item \textbf{QP2:} \emph{Qual é o custo imposto ao processador, decomposto em tempo de usuário e de sistema, pela compressão e descompressão de páginas sob restrição de memória?}
+\end{itemize}
+
+\subsection{Hipóteses}
+
+As hipóteses foram fixadas antes da coleta de dados:
+\begin{itemize}
+\item \textbf{H1:} o zram reduz em mais de 50\% o tempo total de execução em relação ao swap em disco:
+\begin{equation}
+R = \frac{T_{\text{disco}} - T_{\text{zram}}}{T_{\text{disco}}} \times 100\%
+\end{equation}
+Critério: a H1 é confirmada se o limite inferior do IC 95\% de $R$ for maior que 50\%.
+\item \textbf{H2:} o tempo de CPU consumido pela carga com zram não excede em mais de 25\% o da execução de referência, sem restrição de memória:
+\begin{equation}
+O = \frac{CPU_{\text{zram}} - CPU_{\text{ref}}}{CPU_{\text{ref}}} \times 100\%
+\end{equation}
+Critério: a H2 é confirmada se o limite superior do IC 95\% de $O$ for menor que 25\%.
+\end{itemize}
+
+Além disso, reporta-se como análise exploratória (não pré-registrada) o custo relativo ao swap em disco, $O' = (CPU_{\text{zram}} - CPU_{\text{disco}})/CPU_{\text{disco}}$, motivado pela discussão da Seção~\ref{sec:discussao}.
+
+\section{Fundamentação Teórica}\label{sec:fundamentacao}
+
+\subsection{Memória Virtual e Paginação no Linux}
+
+O Linux implementa memória virtual paginada, isolando os processos em espaços de endereçamento divididos em páginas de tamanho fixo (4\,KB no x86-64) \cite{bovet:2005,love:2010}. A Unidade de Gerenciamento de Memória (MMU), com apoio do \emph{Translation Lookaside Buffer} (TLB) e de tabelas de páginas hierárquicas, mapeia endereços virtuais para quadros físicos.
+
+Quando um processo acessa uma página sem mapeamento físico válido, a CPU gera uma falta de página (\emph{page fault}). Se a página foi enviada ao dispositivo de swap, o tratador precisa trazê-la de volta (\emph{swap-in}); quando isso exige E/S, o evento é contado como falta grave (\emph{major fault}). No swap em disco, a thread fica em espera ininterrupta (estado \texttt{D}). No zram e no zswap, a página é recuperada por descompressão em memória, em microssegundos em vez de milissegundos \cite{silberschatz:2018}.
+
+A recuperação de memória (\emph{reclaim}) ocorre por dois caminhos:
+\begin{enumerate}
+\item \textbf{Reclaim assíncrono (kswapd):} threads do kernel despertadas quando a memória livre cai abaixo da marca \emph{low}, operando em segundo plano;
+\item \textbf{Reclaim direto:} quando as alocações superam o ritmo do kswapd, a própria thread da aplicação interrompe seu trabalho para liberar páginas.
+\end{enumerate}
+
+\subsection{Swap Tradicional e Thrashing}
+
+O swap convencional grava as páginas expulsas em uma partição ou arquivo (\emph{swapfile}) em armazenamento persistente. Mesmo em SSDs NVMe, a latência de acesso fica na casa das dezenas de microssegundos, contra dezenas de nanossegundos da DRAM. O \emph{thrashing} é o colapso de vazão que ocorre quando o conjunto de trabalho dos processos ativos excede a memória física: o sistema passa a maior parte do tempo transferindo páginas, e a CPU fica ociosa esperando E/S (\emph{iowait}) \cite{denning:1968}.
+
+\subsection{Mecanismos Baseados em Compressão: zram e zswap}
+
+O \textbf{zram} cria um dispositivo de bloco virtual na RAM (\texttt{/dev/zramX}). Registrado como swap via \texttt{swapon}, ele recebe as páginas expulsas, comprime-as e as armazena em um alocador especializado (\emph{zsmalloc}) \cite{kernel:zram}. Suas características principais são:
+\begin{itemize}
+\item \emph{sem retaguarda em disco:} nenhuma página sai da RAM;
+\item \emph{capacidade nominal versus real:} o tamanho do dispositivo (\emph{disksize}) é medido em dados não comprimidos; a memória física efetivamente usada depende da compressibilidade dos dados;
+\item \emph{risco de saturação:} se a RAM se esgotar mesmo com os dados comprimidos, o OOM Killer é acionado.
+\end{itemize}
+
+O \textbf{zswap} é um cache de swap comprimido que intercepta as páginas antes da gravação no swap em disco \cite{jennings:2013,kernel:zswap} e tenta mantê-las comprimidas em um pool na RAM. Quando o pool atinge o limite configurado (\texttt{max\_pool\_percent}), as páginas menos recentemente usadas são descomprimidas e gravadas no disco de retaguarda (\emph{writeback}).
+
+\subsection{Algoritmos de Compressão e PSI}
+
+O desempenho da compressão em memória depende da velocidade do compressor. O LZ4 \cite{collet:lz4} privilegia a vazão de descompressão, com custo de CPU menor que o de compressores mais densos como o zstd \cite{collet:2021}. O kernel também oferece variantes da família LZO, como o \texttt{lzo-rle}.
+
+Para medir a perda de desempenho por contenção, o Linux oferece o \emph{Pressure Stall Information} (PSI) \cite{kernel:psi,weiner:2022}, que acumula o tempo em que tarefas ficaram paralisadas aguardando memória:
+\begin{itemize}
+\item \textbf{PSI some:} tempo em que pelo menos uma tarefa esteve paralisada por memória;
+\item \textbf{PSI full:} tempo em que \emph{todas} as tarefas ativas do grupo estiveram paralisadas ao mesmo tempo.
+\end{itemize}
+
+\section{Trabalhos Relacionados}\label{sec:relacionados}
+
+A viabilidade de caches comprimidos na hierarquia de memória virtual foi demonstrada no fim dos anos 1990: a compressão em software compensa sempre que seu custo for bem menor que a latência do dispositivo de armazenamento \cite{wilson:1999}.
+
+Em \cite{magenheimer:2013} são comparadas as alternativas de compressão no Linux, contrapondo o modelo de dispositivo de bloco (zram) ao de cache em dois níveis (zswap e zcache). O zram oferece simplicidade e bom desempenho em dispositivos sem armazenamento secundário rápido, enquanto o zswap oferece degradação gradual em servidores com swap em disco.
+
+No Google, a memória distante baseada em zswap é usada em larga escala nos datacenters: páginas frias são comprimidas proativamente, cobrindo cerca de 20\% da memória dos servidores com latência de acesso de aproximadamente 6\,$\mu$s \cite{lagarcavilla:2019}.
+
+Na Meta, o \emph{Transparent Memory Offloading} (TMO) \cite{weiner:2022} segue outra abordagem. O TMO usa o PSI para regular a taxa de descarregamento de páginas para zswap e SSD, reduzindo de 20\% a 32\% o consumo de memória sem violar os acordos de nível de serviço.
+
+Esses trabalhos tratam de frotas de servidores e de políticas de descarregamento proativo. Este trabalho, em escala menor, mede em um único nó e sob delineamento estatístico reproduzível o custo de CPU e o ganho de tempo do zram sob contenção severa, e examina quais métricas do kernel permitem comparar os mecanismos de forma justa.
+
+\section{Metodologia Experimental}\label{sec:metodologia}
+
+A metodologia segue as diretrizes de avaliação de desempenho e projeto de experimentos de \cite{jain:1991,lilja:2000}. O ambiente tem três camadas: um \emph{orquestrador}, que registra o ambiente, define a ordem dos cenários em cada rodada (projetada para ser sorteada; ver Seção~\ref{sec:ameacas}) e restaura o swap original ao final; um \emph{executor}, que prepara o mecanismo, roda uma carga dentro de um cgroup dedicado e coleta os contadores do kernel; e uma etapa de \emph{análise}, que consolida os logs brutos em um CSV e gera estatísticas e gráficos.
+
+\subsection{Ambiente Experimental}
+
+A Tabela~\ref{tab:ambiente} resume o ambiente. Os experimentos foram executados em um notebook com Intel Core i7-10510U (4 núcleos, 8 threads, 1,80\,GHz), dentro de uma máquina virtual Ubuntu 24.04.3 no WSL2, com 11,6\,GB de memória visíveis ao sistema convidado. A restrição de memória da carga foi imposta por um cgroup v2 dedicado a cada execução, com \texttt{memory.max} de 2\,GB. O swap padrão do WSL2 foi desativado durante o experimento e restaurado ao final.
+
+\begin{table}[!htb]
+\centering
+\caption{Hardware e software do ambiente experimental.}
+\label{tab:ambiente}
+\small
+\begin{tabular}{ll}
+\toprule
+\textbf{Componente} & \textbf{Configuração} \\
+\midrule
+CPU & Intel Core i7-10510U, 4 núcleos / 8 threads, 1,80\,GHz \\
+Sistema & Ubuntu 24.04.3 LTS sobre WSL2 (hipervisor Hyper-V) \\
+Kernel & Linux 6.6.87.2-microsoft-standard-WSL2 \\
+Memória & 11,6\,GB na VM; carga limitada a 2\,GB por cgroup v2 \\
+Swap em disco & swapfile de 4\,GB, ext4, disco virtual sobre SSD NVMe \\
+zram & 4\,GB nominais, compressor \texttt{lzo-rle} \\
+Parâmetros & \texttt{vm.swappiness = 60} (padrão) \\
+Ferramentas & stress-ng 0.17.06, Python 3.12.3, GNU time, sysstat 12.6.1, \\
+ & procps-ng 4.0.4, util-linux 2.39.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O kernel do WSL2 não é compilado com \texttt{CONFIG\_ZSWAP} nem com o compressor LZ4. Por isso o zswap, previsto no planejamento, não pôde ser avaliado, e o zram usou \texttt{lzo-rle}. O pipeline detecta essas ausências e as registra em vez de falhar.
+
+\subsection{Fatores, Níveis e Cargas de Trabalho}
+
+O experimento é um fatorial completo com dois fatores:
+\begin{itemize}
+\item \textbf{Fator A -- mecanismo de swap (3 níveis avaliados):}
+\begin{enumerate}
+\item \emph{sem swap} (\texttt{none}, controle negativo): nenhum dispositivo ativo, para confirmar que a carga não cabe na memória;
+\item \emph{swap em disco} (\texttt{disk}): swapfile de 4\,GB;
+\item \emph{zram}: \texttt{/dev/zram0} com 4\,GB nominais, mesma capacidade do disco.
+\end{enumerate}
+\item \textbf{Fator B -- carga de trabalho (2 níveis):}
+\begin{enumerate}
+\item \emph{Sintética:} stress-ng \cite{king:stressng}, com o comando \texttt{stress-ng --vm 1 --vm-bytes 2500M --vm-keep --vm-method rand-set --vm-ops 160000 --oomable -t 1800s}. Os 2,5\,GB correspondem a 125\% do limite de memória. O método \texttt{rand-set} produz dados com compressibilidade próxima de dados reais ($\sim$2,8:1); métodos que preenchem páginas com um único valor chegaram a 1408:1 no teste piloto e favoreceriam artificialmente o zram. O número fixo de operações (160\,000) garante a mesma quantidade de trabalho em todas as execuções.
+\item \emph{Realista:} script Python determinístico (semente 42) que gera 6 milhões de inteiros e 2 milhões de registros de texto de 1\,000 caracteres em 50 lotes (2,49\,GB de RSS), ordena cada lote e realiza 200\,000 buscas binárias. Uma soma de verificação confirma que todas as execuções fizeram o mesmo trabalho.
+\end{enumerate}
+\end{itemize}
+
+Cada carga também foi executada sem restrição de memória e sem swap (\textbf{referência}, \texttt{ref}), para obter $T_{\text{ref}}$ e $CPU_{\text{ref}}$. No total, há 8 cenários: \{ref, none, disk, zram\} $\times$ \{stress-ng, Python\}.
+
+\subsection{Métricas e Ferramentas de Medição}
+
+A Tabela~\ref{tab:metricas} lista as métricas e suas fontes. A métrica principal de tempo é o tempo de relógio da carga; a métrica principal de CPU é o tempo consumido pelo cgroup da carga (\texttt{cpu.stat}), que isola a carga do restante do sistema.
+
+\begin{table}[!htb]
+\centering
+\caption{Métricas coletadas em cada execução.}
+\label{tab:metricas}
+\small
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Métrica} & \textbf{Descrição} & \textbf{Fonte} \\
+\midrule
+$T$ & tempo de relógio da carga & \texttt{/usr/bin/time -v} \\
+$CPU_{\text{cg}}$ & tempo de CPU da carga (usuário + sistema) & cgroup \texttt{cpu.stat} \\
+iowait & tempo de CPU ociosa à espera de E/S & \texttt{/proc/stat}, \texttt{mpstat 1} \\
+pswpin, pswpout & páginas lidas e gravadas no swap & \texttt{/proc/vmstat} \\
+major faults & faltas graves de página do processo & \texttt{/usr/bin/time -v} \\
+PSI full & tempo de paralisação total por memória & cgroup \texttt{memory.pressure} \\
+Razão de compressão & dados originais / comprimidos & \texttt{/sys/block/zram0/mm\_stat} \\
+OOM & encerramento pelo OOM Killer & \texttt{memory.events}, \texttt{dmesg} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Repetições e Procedimento Experimental}
+
+Foram executadas 4 rodadas de todos os 8 cenários, totalizando 32 execuções. A primeira rodada foi descartada como aquecimento \cite{jain:1991}, restando $n = 3$ execuções válidas por cenário. As 32 execuções levaram 56 minutos, sem intervenção manual. Cada execução segue o protocolo implementado em \texttt{scripts/executar\_execucao.sh}, chamado pelo orquestrador \texttt{scripts/orquestrador.sh}:
+\begin{enumerate}
+\item \textbf{Registro do ambiente} (uma vez): \texttt{lscpu}, \texttt{uname}, \texttt{free}, \texttt{sysctl -a}, versões e capacidades do kernel;
+\item \textbf{Reset:} \texttt{swapoff -a}, reinicialização do zram e desativação do zswap;
+\item \textbf{Configuração} do mecanismo do cenário;
+\item \textbf{Verificação:} conferência via \texttt{swapon --show}; a execução é abortada se o estado divergir do cenário;
+\item \textbf{Purga e estabilização:} gravação dos dados pendentes (\texttt{sync}), descarte dos caches do kernel (\texttt{drop\_caches}) e pausa de 10\,s, usada também para medir a CPU em repouso;
+\item \textbf{Captura inicial} dos contadores do kernel em \texttt{/proc} (\texttt{vmstat}, \texttt{pressure/memory} e \texttt{stat});
+\item \textbf{Disparo:} criação do cgroup da execução, início de \texttt{vmstat 1}, \texttt{mpstat 1} e de um amostrador de 1\,Hz (memória, swap e estatísticas do zram), e execução da carga sob \texttt{/usr/bin/time -v};
+\item \textbf{Captura final} dos mesmos contadores, das estatísticas do zram e das mensagens de OOM no \texttt{dmesg};
+\item \textbf{Consolidação:} extração de uma linha com 65 colunas para \texttt{resultados.csv}, mantendo os logs brutos;
+\item \textbf{Resfriamento} de 30\,s antes da execução seguinte.
+\end{enumerate}
+
+\subsection{Tratamento Estatístico}
+
+Para cada cenário calculam-se média ($\bar{x}$), desvio padrão ($s$), coeficiente de variação ($CV = s/\bar{x}$) e intervalo de confiança de 95\% pela distribuição $t$ de Student:
+\begin{equation}
+IC_{95\%} = \bar{x} \pm t_{(0,025;\, n-1)} \cdot \frac{s}{\sqrt{n}}
+\end{equation}
+
+Para as razões $R$, $S = T/T_{\text{ref}}$, $O$ e $O'$, os intervalos de 95\% foram estimados por bootstrap com 10\,000 reamostragens. Os efeitos de mecanismo e carga foram avaliados por ANOVA de dois fatores com interação, restrita aos níveis disco e zram. A normalidade foi verificada por Shapiro-Wilk e a homogeneidade de variâncias por Levene; as comparações par a par usaram Tukey HSD, e o teste não paramétrico de Kruskal-Wallis foi usado como verificação. Adota-se $\alpha = 0,05$.
+
+\section{Resultados}\label{sec:resultados}
+
+\subsection{Controle Negativo}
+
+Sem swap, as 6 execuções válidas (8 de 8, contando o aquecimento) foram encerradas pelo OOM Killer, após $4,29 \pm 2,08$\,s na carga sintética e $10,90 \pm 3,86$\,s na carga Python (média $\pm$ desvio padrão). Isso confirma que as cargas excedem o limite de 2\,GB e que algum mecanismo de swap é necessário para que terminem.
+
+\subsection{Tempo de Execução}
+
+A Tabela~\ref{tab:tempo} e a Figura~\ref{fig:tempo_execucao} apresentam o tempo de execução.
+
+\begin{table}[!htb]
+\centering
+\caption{Tempo de execução por mecanismo e carga ($n = 3$ por cenário).}
+\label{tab:tempo}
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Carga} & \textbf{Mecanismo} & \textbf{Média (s)} & \textbf{Desvio (s)} & \textbf{CV (\%)} & \textbf{IC 95\% (s)} \\
+\midrule
+stress-ng & Referência & 11,42 & 2,51 & 21,9 & [5,20; 17,64] \\
+stress-ng & Swap em disco & 132,58 & 2,33 & 1,8 & [126,78; 138,37] \\
+stress-ng & zram & 73,78 & 6,31 & 8,6 & [58,10; 89,45] \\
+\midrule
+Python & Referência & 19,36 & 4,47 & 23,1 & [8,27; 30,46] \\
+Python & Swap em disco & 168,66 & 3,50 & 2,1 & [159,97; 177,35] \\
+Python & zram & 69,70 & 19,38 & 27,8 & [21,56; 117,84] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.92\textwidth]{fig1_tempo_execucao.png}
+\caption{Tempo de execução por mecanismo e carga ($n = 3$). As barras de erro representam o desvio padrão.}
+\label{fig:tempo_execucao}
+\end{figure}
+
+Na carga sintética, o tempo médio caiu de 132,58\,s no disco para 73,78\,s no zram, uma redução de \textbf{44,4\%} (1,8 vez mais rápido). Na carga Python, caiu de 168,66\,s para 69,70\,s, uma redução de \textbf{58,7\%} (2,4 vezes mais rápido). Em relação à referência sem restrição, o fator de desaceleração $S$ foi de 11,61 (disco) e 6,46 (zram) no stress-ng, e de 8,71 (disco) e 3,60 (zram) no Python.
+
+\subsection{Consumo e Decomposição de CPU}
+
+A Tabela~\ref{tab:cpu} e a Figura~\ref{fig:cpu} mostram como o tempo de CPU se distribui.
+
+\begin{table}[!htb]
+\centering
+\caption{CPU da carga (cgroup) e espera de E/S, em segundos (médias, $n = 3$).}
+\label{tab:cpu}
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Carga} & \textbf{Mecanismo} & \textbf{Usuário} & \textbf{Sistema} & \textbf{Total ($CPU_{\text{cg}}$)} & \textbf{iowait} \\
+\midrule
+stress-ng & Referência & 8,37 & 3,05 & 11,42 & 0,12 \\
+stress-ng & Swap em disco & 8,74 & 34,93 & 43,67 & 73,57 \\
+stress-ng & zram & 7,19 & 65,83 & 73,02 & 0,62 \\
+\midrule
+Python & Referência & 16,20 & 3,92 & 20,12 & 0,22 \\
+Python & Swap em disco & 19,52 & 34,81 & 54,33 & 94,01 \\
+Python & zram & 17,01 & 52,69 & 69,70 & 0,74 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.95\textwidth]{fig2_cpu.png}
+\caption{Consumo de CPU e espera de E/S (\emph{iowait}). Painel esquerdo: carga sintética (stress-ng); painel direito: carga Python.}
+\label{fig:cpu}
+\end{figure}
+
+O tempo de usuário praticamente não muda entre os cenários: o trabalho útil da aplicação é o mesmo. A diferença está no modo sistema e na espera de E/S. No disco, a CPU passou 73,57\,s (stress-ng) e 94,01\,s (Python) em \emph{iowait}. No zram, essa espera desapareceu ($< 1$\,s), mas o tempo em modo sistema subiu de 34,93\,s para 65,83\,s no stress-ng (+88,5\%) e de 34,81\,s para 52,69\,s no Python (+51,4\%). O tempo total de CPU da carga cresceu 67,2\% e 28,3\%, respectivamente. A razão de compressão medida no \texttt{mm\_stat} foi de 2,82:1 no stress-ng e de 2,02:1 no Python; os dados comprimidos ocuparam cerca de 170\,MB e 184\,MB de RAM.
+
+\subsection{Atividade de Swap e Pressão de Memória}
+
+A Figura~\ref{fig:swapin_psi} compara o volume de swap-in e o PSI \emph{full} do cgroup, e a Figura~\ref{fig:serie_swap} mostra a ocupação do swap ao longo de uma execução.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.92\textwidth]{fig3_swapin_psi.png}
+\caption{Páginas trazidas do swap (\texttt{pswpin}) e pressão de memória (PSI \emph{full} do cgroup) no disco e no zram.}
+\label{fig:swapin_psi}
+\end{figure}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.92\textwidth]{fig4_serie_swap.png}
+\caption{Série temporal da ocupação do swap durante uma execução de cada cenário. A ocupação do disco inclui páginas já trazidas de volta, que mantêm o slot reservado no \emph{swap cache}; por isso a figura é ilustrativa e não uma métrica de comparação.}
+\label{fig:serie_swap}
+\end{figure}
+
+O volume de páginas trazidas do swap foi o mesmo nos dois mecanismos: cerca de 1,28 milhão no stress-ng (disco: 1\,279\,967; zram: 1\,280\,159 e 1\,280\,163 em duas das três rodadas) e 0,80 milhão no Python (disco: 801\,690; zram: 794\,100). A exceção foi uma rodada do zram com stress-ng, que fez 1,92 milhão de swap-ins com o mesmo trabalho, elevando a média do zram nessa carga para 1,49 milhão. A paginação, portanto, não muda com o mecanismo; o que muda é o custo de cada página.
+
+Duas métricas, no entanto, se comportam de forma oposta à intuição:
+\begin{enumerate}
+\item \textbf{Faltas graves:} no disco foram registradas apenas 1\,808 (stress-ng) e 1\,301 (Python), contra 1,49 milhão e 0,79 milhão no zram --- praticamente uma por swap-in. No disco, a leitura antecipada (\emph{readahead}) coloca as páginas vizinhas no \emph{swap cache}, e o acesso seguinte é contado como falta leve. O zram é um dispositivo síncrono, sem readahead, e cada swap-in conta como falta grave.
+\item \textbf{PSI full:} o cgroup acumulou 2,63\,s (stress-ng) e 4,39\,s (Python) de paralisação no disco, contra 26,14\,s e 20,03\,s no zram, embora o disco seja mais lento. No zram, a compressão é feita no reclaim direto e é contabilizada como paralisação por memória; no disco, a espera aparece como \emph{iowait}.
+\end{enumerate}
+
+\subsection{Análise Estatística}
+
+A Tabela~\ref{tab:anova} apresenta a ANOVA de dois fatores para os níveis disco e zram.
+
+\begin{table}[!htb]
+\centering
+\caption{ANOVA de dois fatores (mecanismo $\times$ carga) para tempo de execução e CPU do cgroup.}
+\label{tab:anova}
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Métrica} & \textbf{Fonte} & \textbf{gl} & \textbf{SQ} & \textbf{F} & \textbf{p} \\
+\midrule
+Tempo ($T$) & Mecanismo & 1 & 18\,664,59 & 172,40 & $< 0,001$ \\
+ & Carga & 1 & 768,32 & 7,10 & 0,029 \\
+ & Interação & 1 & 1\,209,22 & 11,17 & 0,010 \\
+ & Resíduo & 8 & 866,10 & --- & --- \\
+\midrule
+CPU ($CPU_{\text{cg}}$) & Mecanismo & 1 & 1\,499,91 & 16,11 & 0,004 \\
+ & Carga & 1 & 40,41 & 0,43 & 0,529 \\
+ & Interação & 1 & 146,58 & 1,57 & 0,245 \\
+ & Resíduo & 8 & 744,84 & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Para o tempo de execução, o mecanismo teve efeito significativo ($F = 172,40$; $p < 0,001$), assim como a carga ($p = 0,029$) e a interação mecanismo $\times$ carga ($p = 0,010$): o ganho do zram depende da carga. O Tukey HSD separou disco e zram nas duas cargas ($p = 0,0001$ no stress-ng e $p = 0,0010$ no Python). O Shapiro-Wilk não rejeitou a normalidade em nenhum grupo ($p \geq 0,057$) e o Levene não rejeitou a homogeneidade de variâncias ($p \geq 0,32$).
+
+Para a CPU do cgroup, o efeito do mecanismo também foi significativo ($F = 16,11$; $p = 0,004$), sem efeito de carga nem de interação. O Tukey HSD separou os mecanismos no stress-ng ($p = 0,0007$), mas não no Python ($p = 0,224$), onde a variabilidade do zram foi alta. Aqui o Shapiro-Wilk rejeitou a normalidade no grupo disco/stress-ng ($p = 0,022$), o que pede cautela com os testes paramétricos dessa métrica.
+
+O Kruskal-Wallis resultou em $H = 3,857$ e $p = 0,050$ em todas as comparações. Com $n = 3$ por grupo, esse é o menor p-valor que o teste consegue produzir quando os grupos não se sobrepõem; ao nível de 5\%, ele não atinge significância, e a evidência não paramétrica deve ser lida como limitada pelo tamanho da amostra.
+
+\subsection{Avaliação das Hipóteses}
+
+A Tabela~\ref{tab:hipoteses} reúne as estimativas e os intervalos bootstrap.
+
+\begin{table}[!htb]
+\centering
+\caption{Avaliação das hipóteses H1 e H2 (IC 95\% por bootstrap, 10\,000 reamostragens).}
+\label{tab:hipoteses}
+\small
+\begin{tabular}{llccl}
+\toprule
+\textbf{Carga} & \textbf{Métrica} & \textbf{Estimativa} & \textbf{IC 95\%} & \textbf{Resultado} \\
+\midrule
+stress-ng & $R$ (zram vs. disco) & 44,4\% & [39,9; 48,8] & H1 não confirmada \\
+ & $S$ do zram & 6,46 & [5,22; 7,94] & --- \\
+ & $O$ (zram vs. ref.) & 539,6\% & [479,1; 606,8] & H2 rejeitada \\
+ & $O'$ (zram vs. disco) & +67,2\% & [+53,5; +77,1] & exploratória \\
+\midrule
+Python & $R$ (zram vs. disco) & 58,7\% & [45,7; 65,9] & H1 inconclusiva \\
+ & $S$ do zram & 3,60 & [2,65; 4,90] & --- \\
+ & $O$ (zram vs. ref.) & 246,5\% & [157,1; 364,0] & H2 rejeitada \\
+ & $O'$ (zram vs. disco) & +28,3\% & [+4,9; +66,9] & exploratória \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussão}\label{sec:discussao}
+
+\subsection{Resposta às Questões de Pesquisa}
+
+\paragraph{QP1 (tempo de execução).} O zram foi 1,8 vez mais rápido que o swap em disco na carga sintética e 2,4 vezes na carga Python. Sem swap, nenhuma execução terminou. Quanto à \textbf{H1}, no stress-ng a redução de 44,4\% ficou abaixo do limiar de 50\%, com o intervalo inteiro abaixo dele, e a hipótese não é confirmada. No Python, a média (58,7\%) superou o limiar, mas o limite inferior do intervalo (45,7\%) ficou abaixo; pelo critério adotado, o resultado é inconclusivo.
+
+\paragraph{Por que o zram é mais rápido.} Os dois mecanismos movimentaram o mesmo número de páginas; a diferença está no que cada página custa. No disco, cada swap-in espera uma leitura do dispositivo, e a CPU fica ociosa em \emph{iowait} por 74 a 94\,s. No zram, a página é descomprimida na própria RAM, no contexto do processo, em microssegundos. O tempo de espera é substituído por um tempo menor de processamento no kernel.
+
+\paragraph{QP2 (custo de CPU).} Esse processamento tem custo: o tempo em modo sistema da carga subiu 88,5\% (stress-ng) e 51,4\% (Python) em relação ao disco, e o tempo de usuário não mudou. A \textbf{H2} foi rejeitada nas duas cargas ($O$ de 539,6\% e 246,5\%). Porém, a forma como a H2 foi definida a torna inalcançável para qualquer mecanismo de swap: o próprio swap em disco consumiu 3,8 vezes (stress-ng) e 2,7 vezes (Python) a CPU da referência, só para tratar faltas de página e recuperar memória. Comparar com a referência mede o custo de \emph{estar sob pressão de memória}, e não o custo da compressão. A métrica que isola a compressão é $O'$, que compara com o disco: +67,2\% no stress-ng e +28,3\% no Python. Como $O'$ foi definida depois de observados os dados, ela é reportada como análise exploratória.
+
+\paragraph{Papel da compressibilidade.} O ganho de tempo foi maior e o custo de CPU menor na carga Python, embora sua razão de compressão (2,02:1) seja menor que a do stress-ng (2,82:1). A interação significativa na ANOVA confirma que o resultado depende da carga. Uma explicação plausível é o padrão de acesso: o stress-ng (\texttt{rand-set}) percorre a memória de forma aleatória e uniforme, enquanto a carga Python processa lotes sequenciais, com maior localidade. Essa hipótese não foi testada diretamente.
+
+\subsection{Implicações Práticas}
+
+O zram é vantajoso quando há CPU ociosa: a eliminação da espera de E/S compensa o trabalho extra no kernel. Em máquinas cujos núcleos já estão perto da saturação, esse trabalho extra disputa CPU com as aplicações e pode reduzir a vazão total. As métricas de faltas graves e PSI, usadas com frequência para diagnosticar pressão de memória, não devem ser comparadas entre mecanismos diferentes: o zram infla as duas sem que o desempenho seja pior.
+
+\section{Ameaças à Validade}\label{sec:ameacas}
+
+Seguindo \cite{jain:1991,lilja:2000}, identificam-se as ameaças a seguir.
+
+\subsection{Validade de Conclusão}
+Com $n = 3$ execuções válidas por cenário, o poder estatístico é baixo: o Shapiro-Wilk praticamente não consegue rejeitar a normalidade, e o Kruskal-Wallis não alcança significância mesmo com grupos totalmente separados. O CV ficou acima de 5\% na referência (22--23\%) e no zram (8,6\% no stress-ng e 27,8\% no Python); só o disco ficou abaixo (1,8--2,1\%).
+
+\subsection{Validade Interna}
+O ambiente WSL2 introduz fontes de variação fora do controle do experimento: a memória da VM é alocada sob demanda pelo Windows, outros serviços (Docker Desktop) compartilhavam o kernel --- a CPU ocupada em repouso variou de 0,3 a 2,5 núcleos entre execuções ---, e não havia controle de governador de frequência nem sensor de temperatura. Pelo mesmo motivo, a CPU do sistema inteiro não é confiável como métrica, e a análise usa a CPU do cgroup da carga. Além disso, por um defeito no sorteio, a ordem dos cenários foi a mesma nas quatro rodadas, o que não controla efeitos de ordem e de deriva térmica; o defeito foi corrigido no orquestrador depois da coleta. Por fim, uma rodada do zram com stress-ng apresentou 50\% mais swap-ins que as demais, com o mesmo trabalho, e a causa não foi identificada.
+
+\subsection{Validade de Construto}
+A restrição por cgroup favorece o zram: a memória ocupada pelos dados comprimidos (170--184\,MB) não é cobrada do limite do cgroup, enquanto uma restrição física da RAM (por exemplo, \texttt{mem=2G} no boot) faria o zram disputar os mesmos 2\,GB. Além disso, as faltas graves e o PSI não medem a mesma coisa nos dois mecanismos (Seção~\ref{sec:resultados}); por isso as comparações usam \texttt{pswpin}, tempo de relógio e CPU do cgroup.
+
+\subsection{Validade Externa}
+Os resultados valem para um único processador, um único kernel e o compressor \texttt{lzo-rle}; o LZ4, mais rápido, tenderia a reduzir o custo de CPU do zram. O zswap não pôde ser avaliado. Cargas com dados pouco compressíveis (arquivos já comprimidos, mídia, dados criptografados) devem obter ganho menor e custo maior com o zram.
+
+\section{Conclusões}\label{sec:conclusoes}
+
+Este trabalho comparou o swap em disco e o zram sob restrição de 2\,GB de memória, com uma carga sintética e uma realista, em um ambiente experimental automatizado e reproduzível. O zram reduziu o tempo de execução em 44,4\% e 58,7\% e eliminou a espera de E/S. Em troca, o tempo de CPU da carga aumentou 67,2\% e 28,3\%, concentrado no modo sistema, pela compressão e descompressão das páginas. O volume de paginação foi o mesmo nos dois mecanismos: o ganho vem da latência por página.
+
+O estudo também mostrou que uma hipótese de custo de CPU definida em relação a uma execução sem restrição de memória não isola o custo do mecanismo, e que faltas graves e PSI não são comparáveis entre swap em disco e swap comprimido. A comparação com o swap em disco ($O'$) e o uso de \texttt{pswpin} e da CPU do cgroup são mais adequados para esse tipo de avaliação.
+
+Como trabalhos futuros, propõe-se: (i) repetir o experimento em Linux nativo com restrição por \texttt{mem=2G}, removendo o viés do cgroup e da virtualização; (ii) incluir o zswap e o compressor LZ4; (iii) ampliar para 10 rodadas com ordem aleatorizada; e (iv) investigar o efeito do padrão de acesso da carga sobre o ganho do zram.
+
+\section{Disponibilidade dos Artefatos}\label{sec:artefatos}
+
+Scripts, configurações, cargas de trabalho, dados brutos de todas as execuções, tabelas, gráficos e as instruções para reproduzir o experimento estão disponíveis em \repo. A análise completa é reproduzida com \texttt{python analysis/analisar.py data/preliminar}.
+
+\bibliographystyle{sbc}
+\bibliography{sbc-template}
+
+\end{document}

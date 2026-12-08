@@ -1,3 +1,12 @@
 __pycache__/
 *.pyc
 .venv/
+
+# LaTeX (compilação local do artigo)
+artigo/*.aux
+artigo/*.bbl
+artigo/*.blg
+artigo/*.log
+artigo/*.out
+artigo/*.pdf
+artigo/*.synctex.gz
